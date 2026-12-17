@@ -826,6 +826,12 @@ const sidebars = {
         },
         {
           type: 'doc',
+          id: 'tools/magic-hour',
+          label: 'Magic Hour',
+          customProps: { icon: '/img/integrations/magic-hour.svg' },
+        },
+        {
+          type: 'doc',
           id: 'tools/parallel',
           label: 'Parallel',
           customProps: { icon: '/img/integrations/parallel.svg' },
