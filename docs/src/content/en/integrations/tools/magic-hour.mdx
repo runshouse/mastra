@@ -1,0 +1,117 @@
+---
+title: "Magic Hour | Tools"
+description: "Connect Mastra agents to Magic Hour's hosted MCP server to generate and edit AI video, images, lip sync, face swap, and audio."
+packages:
+  - '@mastra/core'
+  - '@mastra/mcp'
+---
+
+import Steps from "@site/src/components/Steps";
+import StepItem from "@site/src/components/StepItem";
+
+# Magic Hour
+
+[Magic Hour](https://magichour.ai) is an AI video, image, and audio creation platform. In this guide, you will connect a Mastra agent to Magic Hour's hosted Streamable HTTP [MCP server](https://magichour.ai/mcp) using `@mastra/mcp` so your agents can generate videos, edit images, run face swap or lip sync, and create voiceovers, music, or sound effects.
+
+## Prerequisites
+
+- Node.js `v22.13.0` or later installed
+- A Magic Hour API key (create one at [https://magichour.ai/developer](https://magichour.ai/developer))
+- An API key from a supported [Model Provider](/models)
+- An existing Mastra project. Follow [Get started](/docs) to create one.
+
+## Installation
+
+Install the Mastra MCP package:
+
+```bash npm2yarn
+npm install @mastra/mcp@latest
+```
+
+## Configure environment variables
+
+Create a `.env` file in your project root:
+
+```bash title=".env"
+MAGIC_HOUR_API_KEY=mhk_live_your_api_key
+```
+
+## Connect Magic Hour MCP tools
+
+Create an `MCPClient` pointing to Magic Hour's hosted endpoint (`https://mcp.magichour.ai/`). You can optionally append `?profile=core` (`https://mcp.magichour.ai/?profile=core`) for a compact tool catalog when you want to minimize tool-schema context.
+
+<Steps>
+  <StepItem>
+    Create `src/mastra/mcp/magic-hour.ts`:
+
+    ```ts title="src/mastra/mcp/magic-hour.ts"
+    import { MCPClient } from '@mastra/mcp'
+
+    export const magicHourMcp = new MCPClient({
+      id: 'magic-hour-mcp',
+      servers: {
+        magicHour: {
+          url: new URL('https://mcp.magichour.ai/?profile=core'),
+          requestInit: {
+            headers: {
+              Authorization: `Bearer ${process.env.MAGIC_HOUR_API_KEY}`,
+            },
+          },
+        },
+      },
+    })
+    ```
+  </StepItem>
+
+  <StepItem>
+    Create a new agent at `src/mastra/agents/media-agent.ts`:
+
+    ```ts title="src/mastra/agents/media-agent.ts"
+    import { Agent } from '@mastra/core/agent'
+    import { magicHourMcp } from '../mcp/magic-hour'
+
+    export const mediaAgent = new Agent({
+      id: 'media-agent',
+      name: 'Media Agent',
+      instructions:
+        'Use Magic Hour tools to generate and edit images, videos, and audio, and return the project ID and output details.',
+      model: '__ROUTER_OPENAI_MODEL__',
+      tools: await magicHourMcp.listTools(),
+    })
+    ```
+  </StepItem>
+
+  <StepItem>
+    Register the newly created agent in `src/mastra/index.ts` on your Mastra instance:
+
+    ```ts title="src/mastra/index.ts" {2, 5}
+    import { Mastra } from '@mastra/core'
+    import { mediaAgent } from './agents/media-agent'
+
+    export const mastra = new Mastra({
+      agents: { mediaAgent },
+    })
+    ```
+  </StepItem>
+</Steps>
+
+## Test in Studio
+
+Run the dev server and open [Studio](/docs/studio/overview):
+
+```bash
+mastra dev
+```
+
+In Studio, open the **Media Agent** and try:
+
+- "Estimate the credits for a 5-second image-to-video clip before generating."
+- "Generate a studio product image of a matte black espresso machine on warm travertine."
+
+## Related
+
+- [Magic Hour](https://magichour.ai)
+- [Magic Hour MCP overview](https://magichour.ai/mcp)
+- [Magic Hour Mastra integration guide](https://docs.magichour.ai/integration/mastra)
+- [Magic Hour MCP server repository](https://github.com/magichourhq/magic-hour-mcp)
+- [Mastra MCPClient reference](/reference/tools/mcp-client)
